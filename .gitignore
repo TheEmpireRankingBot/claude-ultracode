@@ -1,0 +1,15 @@
+# Claude Code workspace
+.claude/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local backups exported from the app
+ultracode-backup-*.json
+*.log

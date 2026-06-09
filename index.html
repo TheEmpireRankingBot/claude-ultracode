@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0b0d" />
+  <title>ULTRACODE — Command Center</title>
+  <meta name="description" content="A solo builder's mission control. Track every venture, run deep-work sessions, log what you ship." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="tools/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #0a0b0d;
+      --ink-2: #0d0f13;
+      --panel: #111317;
+      --panel-2: #15181e;
+      --hair: #20242c;
+      --hair-2: #2a2f38;
+      --txt: #e8eaed;
+      --txt-dim: #9aa1ac;
+      --txt-faint: #5e6573;
+      --signal: #2ee6c8;   /* phosphor teal */
+      --signal-dim: #14796b;
+      --go: #a3e635;       /* lime */
+      --warn: #f5b955;     /* amber */
+      --alert: #fb7185;    /* rose */
+      --violet: #a78bfa;
+    }
+
+    html, body { background: var(--ink); color: var(--txt); }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      background-color: var(--ink);
+      background-image:
+        radial-gradient(900px 500px at 80% -10%, rgba(46,230,200,0.06), transparent 60%),
+        radial-gradient(700px 500px at 0% 0%, rgba(167,139,250,0.05), transparent 55%),
+        linear-gradient(var(--hair) 1px, transparent 1px),
+        linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 46px 46px, 46px 46px;
+      background-position: 0 0, 0 0, -1px -1px, -1px -1px;
+    }
+    /* the grid lines are very subtle */
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        linear-gradient(rgba(10,11,13,0.0) 0%, rgba(10,11,13,0.0) 60%, rgba(10,11,13,0.55) 100%);
+    }
+    [x-cloak] { display: none !important; }
+
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .panel { background: var(--panel); border: 1px solid var(--hair); }
+    .panel-2 { background: var(--panel-2); border: 1px solid var(--hair); }
+    .hair { border-color: var(--hair); }
+
+    .signal { color: var(--signal); }
+    .bg-signal { background: var(--signal); }
+
+    .chip {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid var(--hair-2); color: var(--txt-dim);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; justify-content: center;
+      font-weight: 600; font-size: 13px; padding: 9px 14px; border-radius: 10px;
+      border: 1px solid var(--hair-2); color: var(--txt); background: var(--panel-2);
+      cursor: pointer; transition: all .14s ease; user-select: none;
+    }
+    .btn:hover { border-color: var(--signal); color: #fff; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--signal); color: #04201c; border-color: var(--signal); }
+    .btn-primary:hover { background: #4ff0d6; color: #04201c; box-shadow: 0 0 0 1px var(--signal), 0 8px 24px -8px rgba(46,230,200,0.5); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--txt-dim); }
+    .btn-ghost:hover { background: var(--panel-2); border-color: var(--hair); color: var(--txt); transform: none; }
+    .btn-danger:hover { border-color: var(--alert); color: var(--alert); }
+    .btn-sm { font-size: 12px; padding: 6px 10px; }
+
+    .nav-tab {
+      position: relative; display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 4px; font-size: 13px; font-weight: 600; color: var(--txt-faint);
+      cursor: pointer; transition: color .15s; letter-spacing: 0.01em;
+    }
+    .nav-tab:hover { color: var(--txt-dim); }
+    .nav-tab.active { color: var(--txt); }
+    .nav-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+      background: var(--signal); box-shadow: 0 0 12px var(--signal);
+    }
+
+    input, textarea, select {
+      background: var(--ink-2); border: 1px solid var(--hair); color: var(--txt);
+      border-radius: 9px; padding: 9px 11px; font-size: 13px; width: 100%;
+      transition: border-color .14s, box-shadow .14s; outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--signal); box-shadow: 0 0 0 3px rgba(46,230,200,0.12);
+    }
+    label.fld { display:block; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--txt-faint); margin-bottom:6px; font-weight:600;}
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--hair-2); border-radius: 99px; border: 2px solid var(--ink); }
+    ::-webkit-scrollbar-thumb:hover { background: #3a414d; }
+
+    .card-hover { transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: var(--hair-2); box-shadow: 0 14px 40px -20px rgba(0,0,0,0.8); }
+
+    .ring-track { stroke: var(--hair); }
+    .ring-prog { stroke: var(--signal); stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(46,230,200,0.5)); transition: stroke-dashoffset .9s linear, stroke .3s; }
+
+    @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+
+    @keyframes fadeup { from { opacity: 0; transform: translateY(8px);} to { opacity:1; transform: translateY(0);} }
+    .fadeup { animation: fadeup .28s ease both; }
+
+    @keyframes toastin { from { opacity:0; transform: translateY(12px) scale(.98);} to {opacity:1; transform: translateY(0) scale(1);} }
+    .toast { animation: toastin .2s ease both; }
+
+    .scanline { background: linear-gradient(90deg, transparent, var(--signal), transparent); height:1px; opacity:.4;}
+
+    .focus-dim .dimmable { filter: blur(3px) brightness(.4); pointer-events:none; transition: filter .4s; }
+
+    .spark { display:flex; align-items:flex-end; gap:3px; height:46px; }
+    .spark > div { flex:1; min-width:3px; background: var(--signal-dim); border-radius: 2px 2px 0 0; transition: height .4s, background .3s; }
+    .spark > div.today { background: var(--signal); box-shadow: 0 0 8px var(--signal); }
+
+    .truncate-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  </style>
+</head>
+
+<body x-data="app()" x-init="init()" x-cloak :class="{ 'focus-dim': focusMode }">
+
+  <!-- ====== TOP BAR ====== -->
+  <header class="sticky top-0 z-30 backdrop-blur-md" style="background:rgba(10,11,13,0.78); border-bottom:1px solid var(--hair);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-14">
+        <div class="flex items-center gap-3 select-none">
+          <div class="w-8 h-8 rounded-lg grid place-items-center" style="background:linear-gradient(135deg,var(--signal),var(--signal-dim)); box-shadow:0 0 18px -4px var(--signal);">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04201c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </div>
+          <div class="leading-none">
+            <div class="font-bold tracking-tight text-[15px]">ULTRACODE</div>
+            <div class="mono text-[9px] tracking-[0.22em] uppercase" style="color:var(--txt-faint)">Command Center</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- ship streak -->
+          <div class="hidden sm:flex items-center gap-2 chip" :title="streak() + ' day momentum streak'">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--warn)" stroke="none"><path d="M12 2c1 3-1 4-1 6 0 1 1 2 2 2 2 0 3-2 3-2 2 3 1 6-1 8 3 0 4-3 4-3 1 4-2 9-6 9-5 0-8-4-8-8 0-5 4-7 7-12z"/></svg>
+            <span style="color:var(--txt)" x-text="streak()"></span><span>day</span>
+          </div>
+          <!-- live session indicator -->
+          <template x-if="activeSession">
+            <button @click="tab='focus'" class="flex items-center gap-2 chip" style="border-color:var(--signal); color:var(--signal)">
+              <span class="live-dot w-1.5 h-1.5 rounded-full bg-signal"></span>
+              <span class="mono" x-text="fmtClock(sessionElapsedMs)"></span>
+            </button>
+          </template>
+          <button class="btn btn-ghost btn-sm" @click="openSettings()" title="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- nav -->
+      <nav class="flex items-center gap-6 sm:gap-8 -mb-px overflow-x-auto">
+        <template x-for="t in tabs" :key="t.id">
+          <div class="nav-tab whitespace-nowrap" :class="{active: tab===t.id}" @click="tab=t.id">
+            <span x-text="t.label"></span>
+            <template x-if="t.id==='loops' && openLoops().length">
+              <span class="mono text-[10px] px-1.5 rounded-full" style="background:var(--panel-2);border:1px solid var(--hair-2);color:var(--warn)" x-text="openLoops().length"></span>
+            </template>
+          </div>
+        </template>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 relative z-10">
+
+    <!-- ============================================================= MISSION (TODAY) -->
+    <section x-show="tab==='mission'" class="space-y-5 fadeup">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div class="mono text-[11px] tracking-[0.18em] uppercase" style="color:var(--txt-faint)" x-text="todayLabel()"></div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+            <span x-text="greeting()"></span><span x-show="settings.name">, </span><span class="signal" x-text="settings.name"></span>
+          </h1>
+        </div>
+        <button class="btn btn-primary" @click="quickStartFocus()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          Start deep work
+        </button>
+      </div>
+
+      <!-- stat strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 dimmable">
+        <div class="panel rounded-xl p-4">
+          <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--txt-faint)">Deep work today</div>
+          <div class="mt-2 flex items-end gap-2">
+            <span class="text-2xl font-bold mono" x-text="fmtMin(deepWorkTodayMin())"></span>
+            <span class="text-xs mb-1" style="color:var(--txt-faint)">/ <span x-text="fmtMin(settings.dailyGoalMin)"></span></span>
+          </div>
+          <div class="mt-2 h-1.5 rounded-full overflow-hidden" style="background:var(--hair)">
+            <div class="h-full rounded-full" :style="`width:${Math.min(100, deepWorkTodayMin()/Math.max(1,settings.dailyGoalMin)*100)}%; background:var(--signal)`"></div>
+          </div>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--txt-faint)">Shipped today</div>
+          <div class="mt-2 text-2xl font-bold mono" :style="shipsToday().length?'color:var(--go)':''" x-text="shipsToday().length"></div>
+          <div class="text-xs mt-1" style="color:var(--txt-faint)" x-text="shipsToday().length? 'logged today' : 'nothing logged yet'"></div>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--txt-faint)">Momentum streak</div>
+          <div class="mt-2 text-2xl font-bold mono" style="color:var(--warn)" x-text="streak() + 'd'"></div>
+          <div class="text-xs mt-1" style="color:var(--txt-faint)">consecutive days</div>
+        </div>
+        <div class="panel rounded-xl p-4">
+          <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--txt-faint)">Active ventures</div>
+          <div class="mt-2 text-2xl font-bold mono" x-text="projects.filter(p=>p.status==='active').length"></div>
+          <div class="text-xs mt-1" style="color:var(--txt-faint)"><span x-text="staleProjects().length"></span> need attention</div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-5 dimmable">
+        <!-- focus / priorities -->
+        <div class="lg:col-span-2 space-y-5">
+          <!-- today priorities -->
+          <div class="panel rounded-xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-signal"></span> The board — today
+              </h2>
+              <span class="chip" x-text="todayTasks().filter(t=>!t.done).length + ' open'"></span>
+            </div>
+
+            <form @submit.prevent="addTask($event)" class="flex gap-2 mb-3">
+              <select x-model="newTaskProject" class="!w-auto shrink-0 mono text-xs" style="max-width:150px">
+                <option value="">— project —</option>
+                <template x-for="p in projects.filter(p=>p.status!=='shipped')" :key="p.id">
+                  <option :value="p.id" x-text="p.name"></option>
+                </template>
+              </select>
+              <input x-model="newTask" placeholder="Add a priority for today…" />
+              <button class="btn btn-primary shrink-0" type="submit">Add</button>
+            </form>
+
+            <div class="space-y-1.5">
+              <template x-if="!todayTasks().length">
+                <div class="text-sm text-center py-6" style="color:var(--txt-faint)">No priorities set. What are the 1–3 things that matter most today?</div>
+              </template>
+              <template x-for="t in todayTasksSorted()" :key="t.id">
+                <div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg" style="background:var(--ink-2);border:1px solid var(--hair)">
+                  <button @click="toggleTask(t)" class="shrink-0 w-5 h-5 rounded-md grid place-items-center transition" :style="t.done?'background:var(--go);border:1px solid var(--go)':'border:1px solid var(--hair-2)'">
+                    <svg x-show="t.done" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#04201c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm leading-snug" :style="t.done?'color:var(--txt-faint);text-decoration:line-through':''" x-text="t.title"></div>
+                    <div class="mono text-[10px] mt-0.5 flex items-center gap-1.5" style="color:var(--txt-faint)" x-show="t.projectId">
+                      <span :style="`color:${projColor(t.projectId)}`">●</span><span x-text="projName(t.projectId)"></span>
+                    </div>
+                  </div>
+                  <button @click="startFocusFor(t.projectId, t.title)" class="btn btn-ghost btn-sm opacity-0 group-hover:opacity-100" title="Focus on this">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </button>
+                  <button @click="removeTask(t)" class="btn btn-ghost btn-sm opacity-0 group-hover:opacity-100" style="color:var(--txt-faint)">✕</button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 14 day momentum -->
+          <div class="panel rounded-xl p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full" style="background:var(--violet)"></span> 14-day momentum</h2>
+              <span class="mono text-[11px]" style="color:var(--txt-faint)" x-text="fmtMin(last14Total()) + ' deep work'"></span>
+            </div>
+            <div class="spark">
+              <template x-for="(d,i) in last14()" :key="i">
+                <div :class="{today: d.isToday}" :style="`height:${Math.max(4, d.min/Math.max(30,last14Max())*100)}%`" :title="d.label + ': ' + fmtMin(d.min)"></div>
+              </template>
+            </div>
+            <div class="flex justify-between mono text-[9px] mt-1.5" style="color:var(--txt-faint)">
+              <span x-text="last14()[0]?.label"></span><span>today</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- right column -->
+        <div class="space-y-5">
+          <!-- attention needed -->
+          <div class="panel rounded-xl p-4 sm:p-5">
+            <h2 class="font-bold flex items-center gap-2 mb-3"><span class="w-1.5 h-1.5 rounded-full" style="background:var(--alert)"></span> Needs attention</h2>
+            <template x-if="!staleProjects().length && !openLoops().length">
+              <div class="text-sm py-4 text-center" style="color:var(--txt-faint)">All clear. Every active venture is fresh. ✓</div>
+            </template>
+            <div class="space-y-2">
+              <template x-for="p in staleProjects()" :key="'stale'+p.id">
+                <button @click="openProject(p)" class="w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg card-hover" style="background:var(--ink-2);border:1px solid var(--hair)">
+                  <span class="text-lg" x-text="p.glyph"></span>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-medium truncate" x-text="p.name"></div>
+                    <div class="mono text-[10px]" :style="`color:${healthColor(p)}`" x-text="'cold · ' + daysSince(p.lastTouchedAt) + 'd untouched'"></div>
+                  </div>
+                </button>
+              </template>
+              <template x-for="l in openLoops().slice(0,4)" :key="'loop'+l.id">
+                <button @click="tab='loops'" class="w-full text-left flex items-start gap-3 px-3 py-2 rounded-lg card-hover" style="background:var(--ink-2);border:1px solid var(--hair)">
+                  <span style="color:var(--warn)" class="mt-0.5">◌</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm leading-snug truncate-2" x-text="l.question"></div>
+                    <div class="mono text-[10px]" style="color:var(--txt-faint)" x-text="projName(l.projectId)"></div>
+                  </div>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- standup generator -->
+          <div class="panel rounded-xl p-4 sm:p-5">
+            <h2 class="font-bold flex items-center gap-2 mb-3"><span class="w-1.5 h-1.5 rounded-full bg-signal"></span> Daily standup</h2>
+            <p class="text-xs mb-3" style="color:var(--txt-dim)">Auto-built from yesterday's ships, today's board & open loops.</p>
+            <button class="btn w-full" @click="copyStandup()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy standup to clipboard
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= PROJECTS -->
+    <section x-show="tab==='projects'" class="space-y-5 fadeup">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight">Portfolio</h1>
+          <p class="text-sm" style="color:var(--txt-dim)"><span x-text="projects.length"></span> ventures · <span x-text="fmtMin(projects.reduce((a,p)=>a+(p.deepWorkMin||0),0))"></span> logged total</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <template x-if="!projects.length">
+            <button class="btn" @click="seedProjects()">⚡ Load my ventures</button>
+          </template>
+          <button class="btn btn-primary" @click="openProjectEditor()">+ New venture</button>
+        </div>
+      </div>
+
+      <template x-if="!projects.length">
+        <div class="panel rounded-xl p-10 text-center">
+          <div class="text-4xl mb-3">🛰️</div>
+          <h3 class="font-bold text-lg">No ventures tracked yet</h3>
+          <p class="text-sm mt-1 mb-4" style="color:var(--txt-dim)">Add your projects, or load the ones already on this machine.</p>
+          <button class="btn btn-primary" @click="seedProjects()">⚡ Load my ventures</button>
+        </div>
+      </template>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <template x-for="p in projectsSorted()" :key="p.id">
+          <div class="panel rounded-xl p-4 card-hover cursor-pointer flex flex-col" @click="openProject(p)">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-2xl shrink-0" x-text="p.glyph"></span>
+                <div class="min-w-0">
+                  <div class="font-bold truncate" x-text="p.name"></div>
+                  <div class="mono text-[10px] truncate" style="color:var(--txt-faint)" x-text="p.stack"></div>
+                </div>
+              </div>
+              <span class="chip shrink-0" :style="`color:${statusColor(p.status)};border-color:${statusColor(p.status)}40`" x-text="p.status"></span>
+            </div>
+
+            <p class="text-sm mt-3 flex-1 truncate-2" style="color:var(--txt-dim)" x-text="p.nextAction || 'No next action set'"></p>
+
+            <div class="flex items-center justify-between mt-3 pt-3" style="border-top:1px solid var(--hair)">
+              <div class="flex items-center gap-1.5 mono text-[10px]" :style="`color:${healthColor(p)}`">
+                <span class="w-1.5 h-1.5 rounded-full" :style="`background:${healthColor(p)}`"></span>
+                <span x-text="touchedLabel(p)"></span>
+              </div>
+              <div class="mono text-[10px]" style="color:var(--txt-faint)" x-text="fmtMin(p.deepWorkMin||0)"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- ============================================================= FOCUS -->
+    <section x-show="tab==='focus'" class="fadeup">
+      <div class="max-w-2xl mx-auto">
+        <!-- no active session: setup -->
+        <template x-if="!activeSession">
+          <div class="panel rounded-2xl p-6 sm:p-8 dimmable">
+            <h1 class="text-2xl font-extrabold tracking-tight text-center">Deep work</h1>
+            <p class="text-sm text-center mt-1 mb-6" style="color:var(--txt-dim)">Pick a venture, set an intention, go heads-down.</p>
+            <div class="space-y-4">
+              <div>
+                <label class="fld">Venture</label>
+                <select x-model="focusForm.projectId" class="mono text-sm">
+                  <option value="">— unassigned —</option>
+                  <template x-for="p in projects.filter(p=>p.status!=='shipped')" :key="p.id">
+                    <option :value="p.id" x-text="p.glyph + '  ' + p.name"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="fld">Intention — what will you push forward?</label>
+                <input x-model="focusForm.intention" placeholder="e.g. Wire up Phase 6 dispute escalation flow" />
+              </div>
+              <div>
+                <label class="fld">Duration</label>
+                <div class="flex gap-2 flex-wrap">
+                  <template x-for="m in [25,45,60,90]" :key="m">
+                    <button class="btn flex-1" :class="focusForm.plannedMin===m?'btn-primary':''" @click="focusForm.plannedMin=m" x-text="m + ' min'"></button>
+                  </template>
+                </div>
+              </div>
+              <button class="btn btn-primary w-full !py-3 text-base" @click="startSession()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                Begin session
+              </button>
+            </div>
+
+            <!-- recent sessions -->
+            <template x-if="sessions.length">
+              <div class="mt-8">
+                <div class="mono text-[10px] uppercase tracking-wider mb-3" style="color:var(--txt-faint)">Recent sessions</div>
+                <div class="space-y-1.5">
+                  <template x-for="s in sessions.slice().reverse().slice(0,6)" :key="s.id">
+                    <div class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm" style="background:var(--ink-2);border:1px solid var(--hair)">
+                      <span class="mono text-xs shrink-0" style="color:var(--signal)" x-text="fmtMin(s.durationMin)"></span>
+                      <span class="shrink-0" x-text="projGlyph(s.projectId)"></span>
+                      <span class="flex-1 truncate" style="color:var(--txt-dim)" x-text="s.intention || 'focus session'"></span>
+                      <span class="mono text-[10px] shrink-0" style="color:var(--txt-faint)" x-text="relTime(s.endedAt)"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <!-- active session -->
+        <template x-if="activeSession">
+          <div class="text-center py-4">
+            <div class="mono text-[11px] uppercase tracking-[0.2em] mb-1" style="color:var(--txt-faint)" x-text="projName(activeSession.projectId)"></div>
+            <div class="text-lg font-semibold mb-6 px-4" x-text="activeSession.intention || 'Deep work session'"></div>
+
+            <div class="relative mx-auto" style="width:280px;height:280px">
+              <svg width="280" height="280" viewBox="0 0 280 280" class="-rotate-90">
+                <circle cx="140" cy="140" r="128" fill="none" stroke-width="10" class="ring-track"/>
+                <circle cx="140" cy="140" r="128" fill="none" stroke-width="10" class="ring-prog"
+                  :stroke="sessionOverran ? 'var(--go)' : 'var(--signal)'"
+                  :stroke-dasharray="2*Math.PI*128"
+                  :stroke-dashoffset="(2*Math.PI*128) * (1 - Math.min(1, sessionElapsedMs/(activeSession.plannedMin*60000)))" />
+              </svg>
+              <div class="absolute inset-0 grid place-items-center">
+                <div>
+                  <div class="mono text-5xl font-bold tracking-tight" :style="sessionOverran?'color:var(--go)':''" x-text="fmtClock(sessionElapsedMs)"></div>
+                  <div class="mono text-xs mt-1" style="color:var(--txt-faint)">
+                    <span x-show="!sessionOverran" x-text="'−' + fmtClock(Math.max(0, activeSession.plannedMin*60000 - sessionElapsedMs))"></span>
+                    <span x-show="sessionOverran" style="color:var(--go)">+ overtime · goal hit</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-3 mt-7">
+              <button class="btn" @click="focusMode=!focusMode" x-text="focusMode?'Exit focus mode':'Focus mode'"></button>
+              <button class="btn" @click="toggleSessionPause()">
+                <span x-show="activeSession.running">❚❚ Pause</span>
+                <span x-show="!activeSession.running">▶ Resume</span>
+              </button>
+              <button class="btn btn-primary" @click="endSession()">■ End & log</button>
+            </div>
+            <button class="btn btn-ghost btn-sm mt-3" style="color:var(--txt-faint)" @click="cancelSession()">discard session</button>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- ============================================================= LOG -->
+    <section x-show="tab==='log'" class="space-y-5 fadeup">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight">Ship log</h1>
+          <p class="text-sm" style="color:var(--txt-dim)">Every win and decision, timestamped. Your momentum receipts.</p>
+        </div>
+      </div>
+
+      <div class="panel rounded-xl p-4 sm:p-5">
+        <form @submit.prevent="addLog($event)" class="space-y-3">
+          <div class="flex gap-2 flex-wrap">
+            <template x-for="ty in logTypes" :key="ty.id">
+              <button type="button" class="btn btn-sm" :class="newLog.type===ty.id?'btn-primary':''" @click="newLog.type=ty.id"><span x-text="ty.icon"></span> <span x-text="ty.label"></span></button>
+            </template>
+            <select x-model="newLog.projectId" class="!w-auto mono text-xs ml-auto" style="max-width:160px">
+              <option value="">— project —</option>
+              <template x-for="p in projects" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <input x-model="newLog.text" :placeholder="newLog.type==='decision' ? 'Decision made…' : newLog.type==='note' ? 'Note to self…' : 'What did you ship?'" />
+            <button class="btn btn-primary shrink-0" type="submit">Log it</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button class="chip" :style="logFilter===''?'border-color:var(--signal);color:var(--signal)':''" @click="logFilter=''">all</button>
+        <template x-for="ty in logTypes" :key="'f'+ty.id">
+          <button class="chip" :style="logFilter===ty.id?'border-color:var(--signal);color:var(--signal)':''" @click="logFilter=ty.id" x-text="ty.icon + ' ' + ty.label"></button>
+        </template>
+      </div>
+
+      <template x-if="!filteredLog().length">
+        <div class="panel rounded-xl p-10 text-center text-sm" style="color:var(--txt-faint)">Nothing logged yet. Ship something. 🚀</div>
+      </template>
+
+      <div class="relative pl-5">
+        <div class="absolute left-[7px] top-1 bottom-1 w-px" style="background:var(--hair)"></div>
+        <div class="space-y-3">
+          <template x-for="(e,i) in filteredLog()" :key="e.id">
+            <div class="relative">
+              <div class="absolute -left-[18px] top-1.5 w-3 h-3 rounded-full border-2" :style="`background:var(--ink); border-color:${logColor(e.type)}`"></div>
+              <div class="panel rounded-lg p-3 group">
+                <div class="flex items-start gap-2">
+                  <span class="shrink-0" x-text="logIcon(e.type)"></span>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm leading-snug" x-text="e.text"></div>
+                    <div class="mono text-[10px] mt-1 flex items-center gap-2" style="color:var(--txt-faint)">
+                      <span x-show="e.projectId" :style="`color:${projColor(e.projectId)}`" x-text="projName(e.projectId)"></span>
+                      <span x-show="e.projectId">·</span>
+                      <span x-text="fullTime(e.createdAt)"></span>
+                    </div>
+                  </div>
+                  <button @click="removeLog(e)" class="btn btn-ghost btn-sm opacity-0 group-hover:opacity-100" style="color:var(--txt-faint)">✕</button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= LOOPS -->
+    <section x-show="tab==='loops'" class="space-y-5 fadeup">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Open loops</h1>
+        <p class="text-sm" style="color:var(--txt-dim)">Unresolved decisions & questions. Close them so nothing rattles around in your head.</p>
+      </div>
+
+      <div class="panel rounded-xl p-4 sm:p-5">
+        <form @submit.prevent="addLoop($event)" class="flex gap-2">
+          <select x-model="newLoop.projectId" class="!w-auto mono text-xs shrink-0" style="max-width:150px">
+            <option value="">— project —</option>
+            <template x-for="p in projects" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+          </select>
+          <input x-model="newLoop.question" placeholder="An open question or pending decision…" />
+          <button class="btn btn-primary shrink-0" type="submit">Open loop</button>
+        </form>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <div class="mono text-[10px] uppercase tracking-wider mb-3" style="color:var(--warn)">◌ Open · <span x-text="openLoops().length"></span></div>
+          <div class="space-y-2">
+            <template x-if="!openLoops().length"><div class="text-sm py-4" style="color:var(--txt-faint)">No open loops. Clear head. ✓</div></template>
+            <template x-for="l in openLoops()" :key="l.id">
+              <div class="panel rounded-lg p-3 group">
+                <div class="text-sm leading-snug" x-text="l.question"></div>
+                <div class="mono text-[10px] mt-1 flex items-center gap-2" style="color:var(--txt-faint)">
+                  <span x-show="l.projectId" :style="`color:${projColor(l.projectId)}`" x-text="projName(l.projectId)"></span>
+                  <span x-show="l.projectId">·</span><span x-text="'opened ' + relTime(l.createdAt)"></span>
+                </div>
+                <div class="flex gap-2 mt-2">
+                  <input x-model="l._res" placeholder="resolution…" class="!py-1.5 text-xs" @keydown.enter.prevent="resolveLoop(l)" />
+                  <button class="btn btn-sm btn-primary shrink-0" @click="resolveLoop(l)">Close ✓</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div>
+          <div class="mono text-[10px] uppercase tracking-wider mb-3" style="color:var(--go)">✓ Resolved · <span x-text="resolvedLoops().length"></span></div>
+          <div class="space-y-2">
+            <template x-if="!resolvedLoops().length"><div class="text-sm py-4" style="color:var(--txt-faint)">Resolved decisions land here.</div></template>
+            <template x-for="l in resolvedLoops()" :key="l.id">
+              <div class="panel rounded-lg p-3 group" style="opacity:.85">
+                <div class="text-sm leading-snug" style="color:var(--txt-dim)" x-text="l.question"></div>
+                <div class="text-sm mt-1 pl-2" style="border-left:2px solid var(--go);color:var(--txt)" x-text="'→ ' + l.resolution"></div>
+                <div class="mono text-[10px] mt-1 flex items-center justify-between" style="color:var(--txt-faint)">
+                  <span x-text="(l.projectId?projName(l.projectId)+' · ':'') + 'closed ' + relTime(l.resolvedAt)"></span>
+                  <button @click="reopenLoop(l)" class="opacity-0 group-hover:opacity-100 hover:text-white">reopen</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ====== PROJECT DRAWER ====== -->
+  <div x-show="drawer.open" x-cloak class="fixed inset-0 z-40" style="background:rgba(0,0,0,0.6)" @click.self="closeProject()">
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-lg overflow-y-auto" style="background:var(--ink-2);border-left:1px solid var(--hair)"
+         x-show="drawer.open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0">
+      <template x-if="drawer.project">
+        <div class="p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-3xl" x-text="drawer.project.glyph"></span>
+              <div class="min-w-0">
+                <h2 class="text-xl font-bold truncate" x-text="drawer.project.name"></h2>
+                <div class="mono text-[11px]" style="color:var(--txt-faint)" x-text="drawer.project.stack"></div>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" @click="closeProject()">✕</button>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-4">
+            <span class="chip" :style="`color:${statusColor(drawer.project.status)};border-color:${statusColor(drawer.project.status)}40`" x-text="drawer.project.status"></span>
+            <span class="chip" :style="`color:${healthColor(drawer.project)}`" x-text="touchedLabel(drawer.project)"></span>
+            <span class="chip" x-text="fmtMin(drawer.project.deepWorkMin||0) + ' deep work'"></span>
+          </div>
+
+          <div class="panel rounded-xl p-4 mb-4">
+            <label class="fld">Next action</label>
+            <div class="flex gap-2">
+              <input x-model="drawer.project.nextAction" @change="save()" placeholder="What's the very next move?" />
+              <button class="btn btn-primary shrink-0" @click="startFocusFor(drawer.project.id, drawer.project.nextAction); closeProject()" title="Focus on this">▶</button>
+            </div>
+          </div>
+
+          <!-- links -->
+          <div class="grid grid-cols-1 gap-2 mb-5">
+            <template x-for="lk in projectLinks(drawer.project)" :key="lk.label">
+              <a :href="lk.href" target="_blank" rel="noopener" class="btn btn-sm justify-between" @click.stop>
+                <span class="flex items-center gap-2"><span x-text="lk.icon"></span><span x-text="lk.label"></span></span>
+                <span class="mono text-[10px] truncate max-w-[200px]" style="color:var(--txt-faint)" x-text="lk.display"></span>
+              </a>
+            </template>
+          </div>
+
+          <!-- quick log + loop within project -->
+          <div class="flex gap-2 mb-5">
+            <button class="btn btn-sm flex-1" @click="quickShip(drawer.project)">＋ Log a ship</button>
+            <button class="btn btn-sm flex-1" @click="touch(drawer.project)">✓ Touched today</button>
+          </div>
+
+          <!-- recent activity for this project -->
+          <div class="mono text-[10px] uppercase tracking-wider mb-2" style="color:var(--txt-faint)">Recent activity</div>
+          <div class="space-y-1.5 mb-5">
+            <template x-if="!projectActivity(drawer.project.id).length">
+              <div class="text-sm py-3" style="color:var(--txt-faint)">No activity logged yet.</div>
+            </template>
+            <template x-for="e in projectActivity(drawer.project.id)" :key="e._k">
+              <div class="flex items-start gap-2 text-sm px-3 py-2 rounded-lg" style="background:var(--panel);border:1px solid var(--hair)">
+                <span class="shrink-0" x-text="e._icon"></span>
+                <span class="flex-1" style="color:var(--txt-dim)" x-text="e._text"></span>
+                <span class="mono text-[10px] shrink-0" style="color:var(--txt-faint)" x-text="relTime(e._ts)"></span>
+              </div>
+            </template>
+          </div>
+
+          <div class="flex gap-2">
+            <button class="btn btn-sm" @click="openProjectEditor(drawer.project)">Edit details</button>
+            <button class="btn btn-sm btn-danger ml-auto" @click="deleteProject(drawer.project)">Delete venture</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ====== PROJECT EDITOR MODAL ====== -->
+  <div x-show="editor.open" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="background:rgba(0,0,0,0.7)" @click.self="editor.open=false">
+    <div class="panel rounded-2xl w-full max-w-md p-5 sm:p-6 max-h-[90vh] overflow-y-auto" x-show="editor.open" x-transition>
+      <h2 class="text-lg font-bold mb-4" x-text="editor.id ? 'Edit venture' : 'New venture'"></h2>
+      <div class="space-y-3">
+        <div class="flex gap-3">
+          <div style="width:64px">
+            <label class="fld">Glyph</label>
+            <input x-model="editor.glyph" maxlength="2" class="text-center text-xl" />
+          </div>
+          <div class="flex-1">
+            <label class="fld">Name</label>
+            <input x-model="editor.name" placeholder="Venture name" />
+          </div>
+        </div>
+        <div>
+          <label class="fld">Stack / one-liner</label>
+          <input x-model="editor.stack" placeholder="e.g. Next.js + Prisma 6 + SQLite" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="fld">Status</label>
+            <select x-model="editor.status">
+              <option value="active">active</option>
+              <option value="paused">paused</option>
+              <option value="idea">idea</option>
+              <option value="shipped">shipped</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld">Accent</label>
+            <select x-model="editor.color">
+              <option value="#2ee6c8">teal</option>
+              <option value="#a3e635">lime</option>
+              <option value="#f5b955">amber</option>
+              <option value="#fb7185">rose</option>
+              <option value="#a78bfa">violet</option>
+              <option value="#60a5fa">blue</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="fld">Next action</label>
+          <input x-model="editor.nextAction" placeholder="The very next move" />
+        </div>
+        <div>
+          <label class="fld">Local folder</label>
+          <input x-model="editor.folder" placeholder="C:\path\to\project" class="mono text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="fld">Repo URL</label>
+            <input x-model="editor.repo" placeholder="https://github.com/…" class="mono text-xs" />
+          </div>
+          <div>
+            <label class="fld">Live URL</label>
+            <input x-model="editor.url" placeholder="https://…" class="mono text-xs" />
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button class="btn flex-1" @click="editor.open=false">Cancel</button>
+        <button class="btn btn-primary flex-1" @click="saveProjectEditor()">Save venture</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SESSION COMPLETE MODAL ====== -->
+  <div x-show="complete.open" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="background:rgba(0,0,0,0.78)" @click.self="">
+    <div class="panel rounded-2xl w-full max-w-md p-6 text-center" x-show="complete.open" x-transition>
+      <div class="text-4xl mb-2">🎯</div>
+      <h2 class="text-xl font-bold">Session complete</h2>
+      <p class="mono text-sm mt-1" style="color:var(--signal)" x-text="fmtMin(complete.durationMin) + ' · ' + projName(complete.projectId)"></p>
+      <div class="text-left mt-5">
+        <label class="fld">What did you ship / move forward?</label>
+        <textarea x-model="complete.shipped" rows="3" placeholder="Logged to your ship feed. Leave blank to skip."></textarea>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button class="btn flex-1" @click="finishSession(false)">Just log time</button>
+        <button class="btn btn-primary flex-1" @click="finishSession(true)">Save & log ship</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SETTINGS MODAL ====== -->
+  <div x-show="settingsOpen" x-cloak class="fixed inset-0 z-50 grid place-items-center p-4" style="background:rgba(0,0,0,0.7)" @click.self="settingsOpen=false">
+    <div class="panel rounded-2xl w-full max-w-md p-5 sm:p-6 max-h-[90vh] overflow-y-auto" x-show="settingsOpen" x-transition>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">Settings</h2>
+        <button class="btn btn-ghost btn-sm" @click="settingsOpen=false">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="fld">Your name</label>
+          <input x-model="settings.name" @change="save()" placeholder="Builder" />
+        </div>
+        <div>
+          <label class="fld">Daily deep-work goal (minutes)</label>
+          <input type="number" x-model.number="settings.dailyGoalMin" @change="save()" min="15" step="15" class="mono" />
+        </div>
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-sm font-medium">Sound on session end</div>
+            <div class="text-xs" style="color:var(--txt-faint)">A soft chime when you hit your goal.</div>
+          </div>
+          <button class="btn btn-sm" :class="settings.sound?'btn-primary':''" @click="settings.sound=!settings.sound; save()" x-text="settings.sound?'On':'Off'"></button>
+        </div>
+
+        <div class="h-px" style="background:var(--hair)"></div>
+        <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--txt-faint)">Data — stored only in this browser</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn btn-sm" @click="exportData()">⬇ Export backup</button>
+          <button class="btn btn-sm" @click="$refs.importFile.click()">⬆ Import backup</button>
+          <input type="file" x-ref="importFile" accept="application/json" class="hidden" @change="importData($event)" />
+          <button class="btn btn-sm" @click="seedProjects()">⚡ Load my ventures</button>
+          <button class="btn btn-sm btn-danger" @click="resetAll()">⌫ Reset everything</button>
+        </div>
+        <div class="text-[11px] text-center pt-2" style="color:var(--txt-faint)">ULTRACODE Command Center · local-first · v1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TOAST ====== -->
+  <div x-show="toast.show" x-cloak class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60]">
+    <div class="toast panel rounded-xl px-4 py-3 flex items-center gap-2.5 shadow-2xl" style="border-color:var(--signal)">
+      <span class="text-base" x-text="toast.icon"></span>
+      <span class="text-sm font-medium" x-text="toast.msg"></span>
+    </div>
+  </div>
+
+  <!-- Alpine -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+
+  <script>
+    const STORE_KEY = 'ultracode.v1';
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    function app() {
+      return {
+        // ---- ui state
+        tab: 'mission',
+        tabs: [
+          { id: 'mission', label: 'Mission' },
+          { id: 'projects', label: 'Projects' },
+          { id: 'focus', label: 'Focus' },
+          { id: 'log', label: 'Log' },
+          { id: 'loops', label: 'Loops' },
+        ],
+        focusMode: false,
+        settingsOpen: false,
+        drawer: { open: false, project: null },
+        editor: { open: false },
+        complete: { open: false },
+        toast: { show: false, msg: '', icon: '✓', _t: null },
+
+        // ---- data
+        settings: { name: '', dailyGoalMin: 120, sound: true },
+        projects: [],
+        tasks: [],
+        sessions: [],
+        shipLog: [],
+        loops: [],
+        activeSession: null,
+
+        // ---- form models
+        newTask: '', newTaskProject: '',
+        focusForm: { projectId: '', intention: '', plannedMin: 45 },
+        newLog: { type: 'ship', text: '', projectId: '' },
+        newLoop: { question: '', projectId: '' },
+        logFilter: '',
+        logTypes: [
+          { id: 'ship', label: 'Ship', icon: '🚀' },
+          { id: 'decision', label: 'Decision', icon: '⚖️' },
+          { id: 'note', label: 'Note', icon: '📌' },
+        ],
+
+        // ---- timer tick (only runs while a session is active)
+        nowMs: Date.now(),
+        _tick: null,
+        sessionNotified: false,
+        syncTick() {
+          const shouldRun = !!(this.activeSession && this.activeSession.running);
+          if (shouldRun && !this._tick) {
+            this.nowMs = Date.now();
+            this._tick = setInterval(() => { this.nowMs = Date.now(); this.checkOverrun(); }, 1000);
+          } else if (!shouldRun && this._tick) {
+            clearInterval(this._tick); this._tick = null;
+          }
+        },
+
+        // ============ INIT ============
+        init() {
+          this.load();
+          this.syncTick(); // only ticks while a session is actually running
+          // keyboard tab shortcuts
+          window.addEventListener('keydown', (e) => {
+            if (e.target.matches('input,textarea,select')) return;
+            const map = { '1': 'mission', '2': 'projects', '3': 'focus', '4': 'log', '5': 'loops' };
+            if (map[e.key]) { this.tab = map[e.key]; }
+            if (e.key.toLowerCase() === 'f' && !this.activeSession) this.quickStartFocus();
+          });
+          // persist on tab close (active session safety)
+          window.addEventListener('beforeunload', () => this.save());
+        },
+
+        // ============ PERSISTENCE ============
+        load() {
+          try {
+            const raw = localStorage.getItem(STORE_KEY);
+            if (raw) {
+              const d = JSON.parse(raw);
+              this.settings = Object.assign(this.settings, d.settings || {});
+              this.projects = d.projects || [];
+              this.tasks = d.tasks || [];
+              this.sessions = d.sessions || [];
+              this.shipLog = d.shipLog || [];
+              this.loops = d.loops || [];
+              this.activeSession = d.activeSession || null;
+            } else {
+              // first run — go to projects so they can seed
+              this.tab = 'projects';
+            }
+          } catch (e) { console.warn('load failed', e); }
+          if (!this.projects.length) this.tab = 'projects'; // land on the seed/add screen
+          if (this.activeSession) this.sessionNotified = this.sessionOverran;
+        },
+        save() {
+          const d = {
+            version: 1, settings: this.settings, projects: this.projects,
+            tasks: this.tasks, sessions: this.sessions, shipLog: this.shipLog,
+            loops: this.loops, activeSession: this.activeSession,
+          };
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); } catch (e) { console.warn('save failed', e); }
+        },
+
+        // ============ HELPERS ============
+        dayKey(ts) { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; },
+        daysSince(ts) { if (!ts) return 999; return Math.floor((Date.now() - ts) / 86400000); },
+        fmtMin(m) { m = Math.round(m || 0); if (m < 60) return m + 'm'; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; },
+        fmtClock(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const m = Math.floor(s / 60), ss = s % 60; return `${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`; },
+        relTime(ts) {
+          if (!ts) return ''; const diff = Date.now() - ts; const m = Math.floor(diff / 60000);
+          if (m < 1) return 'just now'; if (m < 60) return m + 'm ago';
+          const h = Math.floor(m / 60); if (h < 24) return h + 'h ago';
+          const d = Math.floor(h / 24); if (d < 7) return d + 'd ago';
+          return new Date(ts).toLocaleDateString();
+        },
+        fullTime(ts) { return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); },
+        todayLabel() { return new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase(); },
+        todayDateKey() { return this.dayKey(Date.now()); },
+        greeting() { const h = new Date().getHours(); return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; },
+
+        proj(id) { return this.projects.find(p => p.id === id); },
+        projName(id) { const p = this.proj(id); return p ? p.name : (id ? 'Unknown' : '—'); },
+        projGlyph(id) { const p = this.proj(id); return p ? p.glyph : '•'; },
+        projColor(id) { const p = this.proj(id); return p ? (p.color || 'var(--signal)') : 'var(--txt-faint)'; },
+
+        statusColor(s) { return { active: 'var(--go)', paused: 'var(--warn)', idea: 'var(--violet)', shipped: 'var(--signal)' }[s] || 'var(--txt-dim)'; },
+        healthColor(p) {
+          if (p.status === 'shipped' || p.status === 'idea') return 'var(--txt-faint)';
+          const d = this.daysSince(p.lastTouchedAt);
+          if (d <= 1) return 'var(--go)'; if (d <= 4) return 'var(--signal)'; if (d <= 9) return 'var(--warn)'; return 'var(--alert)';
+        },
+        touchedLabel(p) {
+          const d = this.daysSince(p.lastTouchedAt);
+          if (d <= 0) return 'touched today'; if (d === 1) return 'yesterday'; return d + 'd ago';
+        },
+
+        // ============ DERIVED ============
+        projectsSorted() {
+          const rank = { active: 0, idea: 1, paused: 2, shipped: 3 };
+          return [...this.projects].sort((a, b) => (rank[a.status] - rank[b.status]) || (b.lastTouchedAt || 0) - (a.lastTouchedAt || 0));
+        },
+        staleProjects() { return this.projects.filter(p => p.status === 'active' && this.daysSince(p.lastTouchedAt) > 5).sort((a, b) => a.lastTouchedAt - b.lastTouchedAt); },
+        todayTasks() { return this.tasks.filter(t => t.today); },
+        todayTasksSorted() { return this.todayTasks().slice().sort((a, b) => (a.done - b.done) || (a.createdAt - b.createdAt)); },
+        deepWorkTodayMin() { const k = this.todayDateKey(); return this.sessions.filter(s => this.dayKey(s.endedAt) === k).reduce((a, s) => a + s.durationMin, 0); },
+        shipsToday() { const k = this.todayDateKey(); return this.shipLog.filter(e => e.type === 'ship' && this.dayKey(e.createdAt) === k); },
+        openLoops() { return this.loops.filter(l => l.status === 'open').sort((a, b) => b.createdAt - a.createdAt); },
+        resolvedLoops() { return this.loops.filter(l => l.status === 'resolved').sort((a, b) => b.resolvedAt - a.resolvedAt); },
+        filteredLog() { return this.shipLog.filter(e => !this.logFilter || e.type === this.logFilter).sort((a, b) => b.createdAt - a.createdAt); },
+
+        activeDayset() {
+          const set = new Set();
+          this.sessions.forEach(s => set.add(this.dayKey(s.endedAt)));
+          this.shipLog.filter(e => e.type === 'ship').forEach(e => set.add(this.dayKey(e.createdAt)));
+          return set;
+        },
+        streak() {
+          const set = this.activeDayset(); if (!set.size) return 0;
+          let count = 0; const d = new Date();
+          if (!set.has(this.dayKey(d.getTime()))) d.setDate(d.getDate() - 1); // allow today-empty
+          while (set.has(this.dayKey(d.getTime()))) { count++; d.setDate(d.getDate() - 1); }
+          return count;
+        },
+        last14() {
+          const out = []; const today = new Date(); today.setHours(0, 0, 0, 0);
+          for (let i = 13; i >= 0; i--) {
+            const d = new Date(today); d.setDate(d.getDate() - i);
+            const k = this.dayKey(d.getTime());
+            const min = this.sessions.filter(s => this.dayKey(s.endedAt) === k).reduce((a, s) => a + s.durationMin, 0);
+            out.push({ min, isToday: i === 0, label: d.toLocaleDateString([], { month: 'short', day: 'numeric' }) });
+          }
+          return out;
+        },
+        last14Max() { return Math.max(1, ...this.last14().map(d => d.min)); },
+        last14Total() { return this.last14().reduce((a, d) => a + d.min, 0); },
+
+        // ============ TASKS ============
+        addTask(e) {
+          const v = this.newTask.trim(); if (!v) return;
+          this.tasks.push({ id: uid(), title: v, projectId: this.newTaskProject || '', done: false, today: true, createdAt: Date.now() });
+          this.newTask = ''; this.save();
+        },
+        toggleTask(t) {
+          t.done = !t.done; t.completedAt = t.done ? Date.now() : null;
+          if (t.done && t.projectId) this.touchById(t.projectId);
+          this.save();
+          if (t.done) this.flash('Done', '✓');
+        },
+        removeTask(t) { this.tasks = this.tasks.filter(x => x.id !== t.id); this.save(); },
+
+        // ============ PROJECTS ============
+        openProject(p) { this.drawer = { open: true, project: p }; },
+        closeProject() { this.drawer.open = false; this.save(); },
+        touch(p) { p.lastTouchedAt = Date.now(); this.save(); this.flash('Marked touched today', '✓'); },
+        touchById(id) { const p = this.proj(id); if (p) p.lastTouchedAt = Date.now(); },
+        quickShip(p) {
+          const txt = prompt('What did you ship on ' + p.name + '?');
+          if (txt && txt.trim()) {
+            this.shipLog.push({ id: uid(), type: 'ship', text: txt.trim(), projectId: p.id, createdAt: Date.now() });
+            p.lastTouchedAt = Date.now(); this.save(); this.flash('Ship logged 🚀', '🚀');
+          }
+        },
+        projectActivity(id) {
+          const acts = [];
+          this.shipLog.filter(e => e.projectId === id).forEach(e => acts.push({ _k: 'l' + e.id, _ts: e.createdAt, _icon: this.logIcon(e.type), _text: e.text }));
+          this.sessions.filter(s => s.projectId === id).forEach(s => acts.push({ _k: 's' + s.id, _ts: s.endedAt, _icon: '⏱', _text: this.fmtMin(s.durationMin) + ' — ' + (s.intention || 'deep work') }));
+          return acts.sort((a, b) => b._ts - a._ts).slice(0, 8);
+        },
+        projectLinks(p) {
+          const out = [];
+          if (p.repo) out.push({ label: 'Repository', icon: '🔗', href: p.repo, display: p.repo.replace(/^https?:\/\/(www\.)?/, '') });
+          if (p.url) out.push({ label: 'Live', icon: '🌐', href: p.url, display: p.url.replace(/^https?:\/\/(www\.)?/, '') });
+          if (p.folder) out.push({ label: 'Local folder', icon: '📁', href: 'file:///' + p.folder.replace(/\\/g, '/'), display: p.folder });
+          return out;
+        },
+        openProjectEditor(p) {
+          if (p) { this.editor = Object.assign({ open: true }, JSON.parse(JSON.stringify(p))); }
+          else { this.editor = { open: true, id: null, glyph: '🛰️', name: '', stack: '', status: 'active', color: '#2ee6c8', nextAction: '', folder: '', repo: '', url: '' }; }
+        },
+        saveProjectEditor() {
+          const e = this.editor; if (!e.name.trim()) { this.flash('Name required', '⚠️'); return; }
+          if (e.id) {
+            const p = this.proj(e.id);
+            Object.assign(p, { glyph: e.glyph, name: e.name.trim(), stack: e.stack, status: e.status, color: e.color, nextAction: e.nextAction, folder: e.folder, repo: e.repo, url: e.url });
+            if (this.drawer.project && this.drawer.project.id === e.id) this.drawer.project = p;
+          } else {
+            this.projects.push({ id: uid(), glyph: e.glyph || '🛰️', name: e.name.trim(), stack: e.stack, status: e.status, color: e.color, nextAction: e.nextAction, folder: e.folder, repo: e.repo, url: e.url, createdAt: Date.now(), lastTouchedAt: Date.now(), deepWorkMin: 0 });
+          }
+          this.editor.open = false; this.save(); this.flash('Venture saved', '✓');
+        },
+        deleteProject(p) {
+          if (!confirm('Delete "' + p.name + '"? Its log entries stay but lose their project tag.')) return;
+          this.projects = this.projects.filter(x => x.id !== p.id);
+          this.drawer.open = false; this.save(); this.flash('Venture deleted', '✓');
+        },
+
+        // ============ FOCUS / SESSIONS ============
+        get sessionElapsedMs() {
+          const s = this.activeSession; if (!s) return 0;
+          return (s.accumulatedMs || 0) + (s.running && s.resumedAt ? (this.nowMs - s.resumedAt) : 0);
+        },
+        get sessionOverran() { const s = this.activeSession; return s ? this.sessionElapsedMs >= s.plannedMin * 60000 : false; },
+        quickStartFocus() {
+          this.tab = 'focus';
+          if (!this.activeSession && !this.focusForm.projectId) {
+            const active = this.projects.filter(p => p.status === 'active').sort((a, b) => a.lastTouchedAt - b.lastTouchedAt)[0];
+            if (active) this.focusForm.projectId = active.id;
+          }
+        },
+        startFocusFor(projectId, intention) {
+          if (this.activeSession) { this.tab = 'focus'; this.flash('A session is already running', '⚠️'); return; }
+          this.focusForm = { projectId: projectId || '', intention: intention || '', plannedMin: this.focusForm.plannedMin || 45 };
+          this.tab = 'focus'; this.startSession();
+        },
+        startSession() {
+          this.activeSession = {
+            projectId: this.focusForm.projectId, intention: this.focusForm.intention.trim(),
+            plannedMin: this.focusForm.plannedMin, startedAt: Date.now(),
+            accumulatedMs: 0, resumedAt: Date.now(), running: true,
+          };
+          this.sessionNotified = false; this.tab = 'focus';
+          if (this.activeSession.projectId) this.touchById(this.activeSession.projectId);
+          this.syncTick(); this.save(); this.flash('Session started — go deep', '🎯');
+        },
+        toggleSessionPause() {
+          const s = this.activeSession; if (!s) return;
+          if (s.running) { s.accumulatedMs = this.sessionElapsedMs; s.running = false; s.resumedAt = null; }
+          else { s.resumedAt = Date.now(); s.running = true; }
+          this.syncTick(); this.save();
+        },
+        checkOverrun() {
+          if (!this.sessionNotified && this.sessionOverran) {
+            this.sessionNotified = true; this.chime(); this.vibrate([120, 60, 120]);
+            this.flash('Goal reached — bank it or push on', '🎯');
+          }
+        },
+        endSession() {
+          const s = this.activeSession; if (!s) return;
+          if (s.running) { s.accumulatedMs = this.sessionElapsedMs; s.running = false; }
+          this.syncTick();
+          const min = Math.max(1, Math.round(this.sessionElapsedMs / 60000));
+          this.complete = { open: true, projectId: s.projectId, intention: s.intention, durationMin: min, shipped: s.intention || '' };
+        },
+        finishSession(logShip) {
+          const c = this.complete;
+          this.sessions.push({ id: uid(), projectId: c.projectId, intention: c.intention, durationMin: c.durationMin, endedAt: Date.now(), startedAt: this.activeSession ? this.activeSession.startedAt : Date.now() });
+          if (c.projectId) { const p = this.proj(c.projectId); if (p) { p.deepWorkMin = (p.deepWorkMin || 0) + c.durationMin; p.lastTouchedAt = Date.now(); } }
+          if (logShip && c.shipped && c.shipped.trim()) {
+            this.shipLog.push({ id: uid(), type: 'ship', text: c.shipped.trim(), projectId: c.projectId, createdAt: Date.now() });
+          }
+          this.activeSession = null; this.complete.open = false; this.focusMode = false;
+          this.syncTick(); this.save(); this.flash('Logged ' + this.fmtMin(c.durationMin) + ' of deep work', '⏱');
+        },
+        cancelSession() {
+          if (!confirm('Discard this session without logging?')) return;
+          this.activeSession = null; this.focusMode = false; this.syncTick(); this.save();
+        },
+
+        // ============ LOG ============
+        addLog(e) {
+          const v = this.newLog.text.trim(); if (!v) return;
+          this.shipLog.push({ id: uid(), type: this.newLog.type, text: v, projectId: this.newLog.projectId || '', createdAt: Date.now() });
+          if (this.newLog.projectId) this.touchById(this.newLog.projectId);
+          this.newLog.text = ''; this.save();
+          this.flash(this.newLog.type === 'ship' ? 'Ship logged 🚀' : 'Logged', this.logIcon(this.newLog.type));
+        },
+        removeLog(e) { this.shipLog = this.shipLog.filter(x => x.id !== e.id); this.save(); },
+        logIcon(t) { return ({ ship: '🚀', decision: '⚖️', note: '📌' })[t] || '•'; },
+        logColor(t) { return ({ ship: 'var(--go)', decision: 'var(--violet)', note: 'var(--signal)' })[t] || 'var(--txt-dim)'; },
+
+        // ============ LOOPS ============
+        addLoop(e) {
+          const v = this.newLoop.question.trim(); if (!v) return;
+          this.loops.push({ id: uid(), question: v, projectId: this.newLoop.projectId || '', status: 'open', createdAt: Date.now() });
+          this.newLoop.question = ''; this.save(); this.flash('Loop opened', '◌');
+        },
+        resolveLoop(l) {
+          const res = (l._res || '').trim(); if (!res) { this.flash('Add a resolution first', '⚠️'); return; }
+          l.status = 'resolved'; l.resolution = res; l.resolvedAt = Date.now();
+          if (l.projectId) this.shipLog.push({ id: uid(), type: 'decision', text: l.question + ' → ' + res, projectId: l.projectId, createdAt: Date.now() });
+          this.save(); this.flash('Loop closed ✓', '✓');
+        },
+        reopenLoop(l) { l.status = 'open'; l.resolution = null; l.resolvedAt = null; this.save(); },
+
+        // ============ STANDUP ============
+        copyStandup() {
+          const yKey = this.dayKey(Date.now() - 86400000);
+          const tKey = this.todayDateKey();
+          const yShips = this.shipLog.filter(e => e.type === 'ship' && (this.dayKey(e.createdAt) === yKey || this.dayKey(e.createdAt) === tKey));
+          const todo = this.todayTasks().filter(t => !t.done);
+          const loops = this.openLoops();
+          let s = `📋 STANDUP — ${new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}\n`;
+          s += `\n✅ Recently shipped:\n` + (yShips.length ? yShips.map(e => `  • ${e.text}${e.projectId ? ' (' + this.projName(e.projectId) + ')' : ''}`).join('\n') : '  • —');
+          s += `\n\n🎯 Today's board:\n` + (todo.length ? todo.map(t => `  • ${t.title}${t.projectId ? ' (' + this.projName(t.projectId) + ')' : ''}`).join('\n') : '  • —');
+          s += `\n\n🚧 Open loops:\n` + (loops.length ? loops.slice(0, 5).map(l => `  • ${l.question}${l.projectId ? ' (' + this.projName(l.projectId) + ')' : ''}`).join('\n') : '  • none');
+          s += `\n\n⏱ ${this.fmtMin(this.deepWorkTodayMin())} deep work today · 🔥 ${this.streak()}-day streak`;
+          this.copy(s); this.flash('Standup copied to clipboard', '📋');
+        },
+
+        // ============ DATA OPS ============
+        exportData() {
+          const blob = new Blob([localStorage.getItem(STORE_KEY) || '{}'], { type: 'application/json' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+          a.download = `ultracode-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+          URL.revokeObjectURL(a.href); this.flash('Backup downloaded', '⬇');
+        },
+        importData(ev) {
+          const f = ev.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const d = JSON.parse(r.result);
+              localStorage.setItem(STORE_KEY, JSON.stringify(d));
+              this.load(); this.settingsOpen = false; this.flash('Backup restored', '✓');
+            } catch (e) { this.flash('Invalid backup file', '⚠️'); }
+          };
+          r.readAsText(f); ev.target.value = '';
+        },
+        resetAll() {
+          if (!confirm('Wipe ALL local data? This cannot be undone (export a backup first).')) return;
+          localStorage.removeItem(STORE_KEY);
+          this.settings = { name: '', dailyGoalMin: 120, sound: true };
+          this.projects = []; this.tasks = []; this.sessions = []; this.shipLog = []; this.loops = []; this.activeSession = null;
+          this.settingsOpen = false; this.tab = 'projects'; this.flash('Everything reset', '✓');
+        },
+        seedProjects() {
+          const now = Date.now(); const day = 86400000;
+          const seed = [
+            { glyph: '🤖', name: 'DevVenture Bot', stack: 'Discord.js v14 · Prisma · PostgreSQL · Redis', status: 'active', color: '#60a5fa', nextAction: 'Scope Phase 6 — escalation & appeals flow', folder: 'C:\\Users\\chuab\\Documents\\Codex\\2026-05-15\\devventure-master-bot-claude-code-build-2\\devventure-bot', repo: '', url: '', touch: 1 },
+            { glyph: '📒', name: 'Finance Cockpit', stack: 'Next.js 15 · Prisma 6 · SQLite · Recharts', status: 'active', color: '#2ee6c8', nextAction: 'Visually QA the UI in browser (only API-verified so far)', folder: 'C:\\Users\\chuab\\Documents\\Codex\\2026-05-15\\devventure-master-bot-claude-code-build-2\\devventure-bot\\finance-dashboard', repo: '', url: '', touch: 3 },
+            { glyph: '📈', name: 'Moomoo Crypto Bot', stack: 'Python · moomoo-api · paper sim ($1,400)', status: 'active', color: '#a3e635', nextAction: 'Run a backtest sweep on current risk rules', folder: 'C:\\Users\\chuab\\Documents\\Codex\\2026-05-15\\devventure-master-bot-claude-code-build-2\\moomoo-crypto-bot', repo: '', url: '', touch: 6 },
+            { glyph: '🏯', name: 'Grand Horizon', stack: 'PWA · Tailwind · Alpine · localStorage', status: 'shipped', color: '#f5b955', nextAction: 'Live & installable — maintenance mode', folder: 'C:\\Claude-Productivity-GRIT', repo: 'https://github.com/TheEmpireRankingBot/Grit-Productivity', url: 'https://theempirerankingbot.github.io/Grit-Productivity/', touch: 0 },
+          ];
+          seed.forEach(s => {
+            if (this.projects.some(p => p.name === s.name)) return;
+            this.projects.push({ id: uid(), glyph: s.glyph, name: s.name, stack: s.stack, status: s.status, color: s.color, nextAction: s.nextAction, folder: s.folder, repo: s.repo, url: s.url, createdAt: now, lastTouchedAt: now - s.touch * day, deepWorkMin: 0 });
+          });
+          this.save(); this.tab = 'projects'; this.settingsOpen = false; this.flash('Loaded your ventures ⚡', '⚡');
+        },
+
+        // ============ FEEDBACK ============
+        openSettings() { this.settingsOpen = true; },
+        flash(msg, icon = '✓') {
+          this.toast = { show: true, msg, icon };
+          clearTimeout(this.toast._t);
+          this.toast._t = setTimeout(() => { this.toast.show = false; }, 2400);
+        },
+        copy(text) {
+          if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => this._fallbackCopy(text));
+          else this._fallbackCopy(text);
+        },
+        _fallbackCopy(text) {
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+        },
+        vibrate(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} },
+        chime() {
+          if (!this.settings.sound) return;
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            [0, 0.16].forEach((t, i) => {
+              const o = ctx.createOscillator(), g = ctx.createGain();
+              o.type = 'sine'; o.frequency.value = i ? 880 : 660;
+              o.connect(g); g.connect(ctx.destination);
+              const s = ctx.currentTime + t;
+              g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.18, s + 0.02); g.gain.exponentialRampToValueAtTime(0.001, s + 0.4);
+              o.start(s); o.stop(s + 0.42);
+            });
+          } catch (e) {}
+        },
+      };
+    }
+
+    document.addEventListener('alpine:init', () => Alpine.data('app', app));
+
+    // service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
